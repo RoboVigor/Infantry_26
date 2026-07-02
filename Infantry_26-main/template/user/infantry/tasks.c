@@ -7,24 +7,7 @@
 #include "ui.h"
 #include "Driver_gimbal.h"
 #include "Driver_GCompensation.h"
-
-static int16_t Apply_Int16_Deadzone(int16_t value, int16_t deadzone) {
-    return ABS(value) > deadzone ? value : 0;
-}
-
-static float Apply_Float_Deadzone(float value, float deadzone) {
-    return ABS(value) > deadzone ? value : 0.0f;
-}
-
-static void PID_Clear_State(PID_Type *pid) {
-    pid->error = 0.0f;
-    pid->lastError = 0.0f;
-    pid->output_P = 0.0f;
-    pid->output_I = 0.0f;
-    pid->output_D = 0.0f;
-    pid->output = 0.0f;
-    pid->lastOutput = 0.0f;
-}
+#include "Driver_Deadzone.h"
 
 
 void Task_Control(void *Parameters) {
@@ -381,8 +364,8 @@ void Task_Chassis(void *Parameters) {
         vy = 0;
         vw = 0;
         if (ControlMode == 1) {
-            remoteLx = Apply_Int16_Deadzone(remoteData.lx, CHASSIS_REMOTE_DEADZONE);
-            remoteLy = Apply_Int16_Deadzone(remoteData.ly, CHASSIS_REMOTE_DEADZONE);
+            remoteLx = Deadzone_Apply_Int16(remoteData.lx, CHASSIS_REMOTE_DEADZONE);
+            remoteLy = Deadzone_Apply_Int16(remoteData.ly, CHASSIS_REMOTE_DEADZONE);
 			vy = -remoteLx / 660.0f * 6.0f;
 			vx = remoteLy / 660.0f * 6.0f;
 
@@ -414,15 +397,15 @@ void Task_Chassis(void *Parameters) {
     
         //运动学正解算底盘真实速度
         Chassis_Calculate_Real_Speed(&ChassisData, realMotorSpeed);
-        realvxForPid = Apply_Float_Deadzone(ChassisData.realvx, CHASSIS_IDLE_LINEAR_SPEED_DEADZONE);
-        realvyForPid = Apply_Float_Deadzone(ChassisData.realvy, CHASSIS_IDLE_LINEAR_SPEED_DEADZONE);
-        realvwForPid = Apply_Float_Deadzone(ChassisData.realvw, CHASSIS_IDLE_ANGULAR_SPEED_DEADZONE);
+        realvxForPid = Deadzone_Apply_Float(ChassisData.realvx, CHASSIS_IDLE_LINEAR_SPEED_DEADZONE);
+        realvyForPid = Deadzone_Apply_Float(ChassisData.realvy, CHASSIS_IDLE_LINEAR_SPEED_DEADZONE);
+        realvwForPid = Deadzone_Apply_Float(ChassisData.realvw, CHASSIS_IDLE_ANGULAR_SPEED_DEADZONE);
 
         //地盘跟随和小陀螺
         if(!swingModeEnabled){
             if(!PsAimEnabled){
                 //底盘跟随云台
-                vw += Apply_Float_Deadzone(Gyroscope_EulerData.yawSpeed, CHASSIS_YAW_SPEED_DEADZONE_DPS) * DPS2RPS * 0.75f; //前馈
+                vw += Deadzone_Apply_Float(Gyroscope_EulerData.yawSpeed, CHASSIS_YAW_SPEED_DEADZONE_DPS) * DPS2RPS * 0.75f; //前馈
                 fbAngle1 = (((int)motorAngle % 360) > 0 ? (((int)motorAngle % 360) - 360): (((int)motorAngle % 360)  +  360));
                 fbAngle2 = ((int)motorAngle % 360);
                 fbAngle = abs(((int)motorAngle % 360) / 180) ? fbAngle1: fbAngle2;

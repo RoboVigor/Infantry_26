@@ -640,6 +640,11 @@
               <FilePath>..\driver\src\Driver_Filter.c</FilePath>
             </File>
             <File>
+              <FileName>Driver_Deadzone.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\driver\src\Driver_Deadzone.c</FilePath>
+            </File>
+            <File>
               <FileName>Driver_Gyroscope.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\driver\src\Driver_Gyroscope.c</FilePath>

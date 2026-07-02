@@ -68,6 +68,8 @@ float PID_Calculate(PID_Type *pid, float target, float feedback);
  */
 float PID_Increment_Calculate(PID_Type *pid, float target, float feedback);
 
+void PID_Clear_State(PID_Type *pid);
+
 /**
  * @brief 打印PID结构体
  */

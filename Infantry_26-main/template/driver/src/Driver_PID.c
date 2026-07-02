@@ -62,6 +62,16 @@ float PID_Increment_Calculate(PID_Type *pid, float target, float feedback) {
     return pid->output;
 }
 
+void PID_Clear_State(PID_Type *pid) {
+    pid->error = 0.0f;
+    pid->lastError = 0.0f;
+    pid->output_P = 0.0f;
+    pid->output_I = 0.0f;
+    pid->output_D = 0.0f;
+    pid->output = 0.0f;
+    pid->lastOutput = 0.0f;
+}
+
 void PID_Print(PID_Type *pid) {
     printf("PID(%f, %f, %d)\r\n", pid->target, pid->feedback, pid->output);
 }
