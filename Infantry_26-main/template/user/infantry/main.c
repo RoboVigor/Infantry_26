@@ -69,8 +69,8 @@ int main(void) {
     BSP_PWM_Init(&PWM_Magazine_Servo, 9000, 200, TIM_OCPolarity_Low);
 
     // Calibration
-    Motor_Set_Angle_Bias(&Motor_Yaw, 0);
-    Motor_Set_Angle_Bias(&Motor_Pitch, 309.770508);
+    Motor_Set_Angle_Bias(&Motor_Yaw, GIMBAL_YAW_ANGLE_BIAS);
+    Motor_Set_Angle_Bias(&Motor_Pitch, 280.770508f);
     // Gyroscope_Set_Bias(&ImuData, 30, 4, -7);
 
 

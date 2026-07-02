@@ -120,4 +120,5 @@ __HANDLE_EXT USB_OTG_CORE_HANDLE usbDevice;
 extern  USBD_DEVICE USR_desc; 
 extern  USBD_Usr_cb_TypeDef USR_cb;
 
+__HANDLE_EXT float DebugGravityCompensation;
 #endif

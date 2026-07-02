@@ -19,7 +19,7 @@
 
 // 运动参数
 #define GIMBAL_PITCH_MIN -15
-#define GIMBAL_PITCH_MAX 28
+#define GIMBAL_PITCH_MAX 25
 #define CHASSIS_ROTOR_SPEED 550
 
 // 底盘配置
@@ -28,6 +28,7 @@
 #define CHASSIS_INVERSE_WHEEL_RADIUS 6.667f // 测量值, 轮半径的倒数
 #define CHASSIS_RADIUS 0.245f               // 测量值，全向轮电机到底盘俯视图几何中心的距离
 #define CHASSIS_REMOTE_DEADZONE 30
+#define CHASSIS_GIMBAL_FORWARD_OFFSET 85.0f // 云台零位相对底盘正前方的偏置角度
 #define CHASSIS_YAW_SPEED_DEADZONE_DPS 4
 #define CHASSIS_FOLLOW_ANGLE_DEADZONE 3.0f
 #define CHASSIS_IDLE_LINEAR_SPEED_DEADZONE 0.05f
@@ -50,6 +51,7 @@
 //云台配置
 #define HAS_SLIP_RING 1                  // 该步兵拥有滑环
 #define GIMBAL_MOTOR_REDUCTION_RATE 1.0f // 云台电机减速比
+#define GIMBAL_YAW_ANGLE_BIAS 45.0f      // 云台正对底盘前方时的Yaw电机角度
 
 // 陀螺仪设置S
 #define IMU_INIT_TIME 5000                      // IMU初始化时间

@@ -3,7 +3,7 @@
 
 #include "stm32f4xx.h"
 
-#define GRAVITY_CALIBRATION_MAX_POINTS 400
+#define GRAVITY_CALIBRATION_MAX_POINTS 900
 
 typedef struct {
     float current[GRAVITY_CALIBRATION_MAX_POINTS]; // motor feedback current, A

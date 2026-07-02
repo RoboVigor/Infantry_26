@@ -128,6 +128,9 @@ void Task_Gimbal(void *Parameters) {
     float pitchRampProgress    = 0;
     float pitchRampStart       = Gyroscope_EulerData.pitch;
     float pitchAngleTargetRamp = 0;
+    const float pitchCalibrationDownAngle = 25.0f;
+    const float pitchCalibrationZeroAngle = 0.0f;
+    const float pitchCalibrationRampStep = 0.0025f;
     uint8_t pitchRampUpComplete = 0;
 
     //初始化重力补偿模块
@@ -187,37 +190,43 @@ void Task_Gimbal(void *Parameters) {
         VofaData->debug4 = yawAngle;
         VofaData->debug5 = pitchAngle;
 
-        // 限制云台运动范围即斜坡补偿
-        MIAO(pitchAngleTarget, GIMBAL_PITCH_MIN + chassisAngle, GIMBAL_PITCH_MAX + chassisAngle);
-
-        // 开机时pitch轴匀速抬起和回落
+        // 开机时pitch轴先下扫再回到零位
         if(!pitchInit){
             if (!pitchRampUpComplete) {
-                // 第一阶段：从初始位置抬起到20度
-                pitchAngleTarget = RAMP(pitchRampStart, 20, pitchRampProgress);
+                // 第一阶段：从初始位置下降到限幅内的25度
+                pitchAngleTarget = RAMP(pitchRampStart, pitchCalibrationDownAngle, pitchRampProgress);
                 if (pitchRampProgress < 1) {
-                    // 在抬起过程中采集数据用于重力补偿标定
+                    // 在下扫过程中采集数据用于重力补偿标定
                     Gravity_Add_Calibration_Point(Gyroscope_EulerData.pitch, Motor_Pitch.actualCurrent);
-                    pitchRampProgress += 0.005f;  
+                    pitchRampProgress += pitchCalibrationRampStep;  
                 }else {
-                    // 抬起完成，开始回落
+                    // 下扫完成，开始回到零位
                     pitchRampUpComplete = 1;
-                    pitchRampProgress = 0; // 重置进度，准备回落
+                    pitchRampProgress = 0; // 重置进度，准备回零
                 }
             } else {
-                // 第二阶段：从20度回落至0度
-                pitchAngleTarget = RAMP(20, 0, pitchRampProgress);
+                // 第二阶段：从25度回到0度
+                pitchAngleTarget = RAMP(pitchCalibrationDownAngle, pitchCalibrationZeroAngle, pitchRampProgress);
                 if (pitchRampProgress < 1) {
-                    // 在回落过程中继续采集数据
+                    // 在回零过程中继续采集数据
                     Gravity_Add_Calibration_Point(Gyroscope_EulerData.pitch, Motor_Pitch.actualCurrent);
-                    pitchRampProgress += 0.005f;  
+                    pitchRampProgress += pitchCalibrationRampStep;  
                 }else {
-                    // 回落完成后执行标定
+                    // 回零完成后执行标定
                     Gravity_Perform_Calibration();
-                    Motor_Set_Angle_Bias(&Motor_Pitch, Motor_Pitch.angle);
+                    pitchAngleTarget = pitchCalibrationZeroAngle;
+                    PID_Clear_State(&PID_Cloud_PitchAngle);
+                    PID_Clear_State(&PID_Cloud_PitchSpeed);
                     pitchInit = 1;
                 }
             }
+        }
+
+        // 标定阶段使用IMU角度限幅，避免开机时chassisAngle偏置把目标夹回去
+        if(!pitchInit){
+            MIAO(pitchAngleTarget, GIMBAL_PITCH_MIN, GIMBAL_PITCH_MAX);
+        }else{
+            MIAO(pitchAngleTarget, GIMBAL_PITCH_MIN + chassisAngle, GIMBAL_PITCH_MAX + chassisAngle);
         }
 
 
@@ -247,17 +256,18 @@ void Task_Gimbal(void *Parameters) {
         }
         
         // 计算重力补偿（基于目标角度而非实时角度）
-        float gravityCompensation = 0.0f;
+        static float gravityCompensation = 0.0f;
         if(Gravity_Is_Calibrated()) {
             gravityCompensation = Gravity_Compensation_Calculate(pitchAngleTarget);
+            MIAO(gravityCompensation, -2.5f, 2.5f);
         }
-        
+        DebugGravityCompensation = gravityCompensation;
         pitchCurrent = PID_Cloud_PitchSpeed.output + gravityCompensation * CurrentMap_GM6020_Inverse;
         MIAO(pitchCurrent, -16384, 16384);
         Motor_Yaw.input   = yawCurrent;
         Motor_Pitch.input = pitchCurrent;
 
-        //任务间隔
+        //任务间隔 
         vTaskDelayUntil(&LastWakeTime, intervalms);
     }
     vTaskDelete(NULL);
@@ -335,7 +345,7 @@ void Task_Chassis(void *Parameters) {
 
     while (1) {
         // 设置反馈值
-        motorAngle  = Motor_Yaw.angle;                                 // 电机角度
+        motorAngle  = Motor_Yaw.angle + CHASSIS_GIMBAL_FORWARD_OFFSET; // 云台相对底盘正前方的角度
         motorSpeed  = Motor_Yaw.speed * RPM2RPS;                       // 电机角速度
         // power       = ProtocolData.powerHeatData.chassis_power;        // 裁判系统功率
         powerBuffer = ProtocolData.powerHeatData.chassis_power_buffer; // 裁判系统功率缓冲
