@@ -1,0 +1,22 @@
+# Local duplicate created while flattening the project layout
+Infantry_26-main/
+
+# Keil/MDK build outputs
+template/mdk/Objects/
+template/mdk/Listings/
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.map
+*.lst
+*.htm
+*.build_log.htm
+*.dep
+*.lnp
+*.iex
+
+# Local Keil user/session files
+*.uvguix.*
+*.dbgconf
