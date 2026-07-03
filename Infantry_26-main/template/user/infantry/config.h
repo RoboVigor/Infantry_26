@@ -19,7 +19,7 @@
 
 // 运动参数
 #define GIMBAL_PITCH_MIN -15
-#define GIMBAL_PITCH_MAX 25
+#define GIMBAL_PITCH_MAX 45
 #define CHASSIS_ROTOR_SPEED 550
 
 // 底盘配置
