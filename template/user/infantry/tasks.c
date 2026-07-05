@@ -101,23 +101,14 @@ void Task_Gimbal(void *Parameters) {
     float pitchAngleTargetFixStable = 0; // 上坡补偿
     float yawAngleTargetPs          = 0; // 视觉辅助
     float pitchAngleTargetPs        = 0; // 视觉辅助
-    int8_t pitchInit                  = 0; // pitch启动初始校准
 
     // 输出量
     int16_t yawCurrent   = 0;
     int16_t pitchCurrent = 0;
 
-    // Pitch轴斜坡参数
-    float pitchRampProgress    = 0;
-    float pitchRampStart       = Gyroscope_EulerData.pitch;
-    float pitchAngleTargetRamp = 0;
-    const float pitchCalibrationDownAngle = 25.0f;
-    const float pitchCalibrationZeroAngle = 0.0f;
-    const float pitchCalibrationRampStep = 0.0025f;
-    uint8_t pitchRampUpComplete = 0;
-
     //初始化重力补偿模块
     Gravity_Calibration_Init();
+    Gravity_Calibration_Ramp_Reset(Gyroscope_EulerData.pitch);
 
     // 初始化云台PID
     PID_Init(&PID_Cloud_YawAngle, 3, 0.1, 0, 1000, 10);
@@ -174,39 +165,16 @@ void Task_Gimbal(void *Parameters) {
         VofaData->debug5 = pitchAngle;
 
         // 开机时pitch轴先下扫再回到零位
-        if(!pitchInit){
-            if (!pitchRampUpComplete) {
-                // 第一阶段：从初始位置下降到限幅内的25度
-                pitchAngleTarget = RAMP(pitchRampStart, pitchCalibrationDownAngle, pitchRampProgress);
-                if (pitchRampProgress < 1) {
-                    // 在下扫过程中采集数据用于重力补偿标定
-                    Gravity_Add_Calibration_Point(Gyroscope_EulerData.pitch, Motor_Pitch.actualCurrent);
-                    pitchRampProgress += pitchCalibrationRampStep;  
-                }else {
-                    // 下扫完成，开始回到零位
-                    pitchRampUpComplete = 1;
-                    pitchRampProgress = 0; // 重置进度，准备回零
-                }
-            } else {
-                // 第二阶段：从25度回到0度
-                pitchAngleTarget = RAMP(pitchCalibrationDownAngle, pitchCalibrationZeroAngle, pitchRampProgress);
-                if (pitchRampProgress < 1) {
-                    // 在回零过程中继续采集数据
-                    Gravity_Add_Calibration_Point(Gyroscope_EulerData.pitch, Motor_Pitch.actualCurrent);
-                    pitchRampProgress += pitchCalibrationRampStep;  
-                }else {
-                    // 回零完成后执行标定
-                    Gravity_Perform_Calibration();
-                    pitchAngleTarget = pitchCalibrationZeroAngle;
-                    PID_Clear_State(&PID_Cloud_PitchAngle);
-                    PID_Clear_State(&PID_Cloud_PitchSpeed);
-                    pitchInit = 1;
-                }
+        if(!Gravity_Calibration_Ramp_Is_Done()){
+            pitchAngleTarget = Gravity_Calibration_Ramp_Update(Gyroscope_EulerData.pitch, Motor_Pitch.actualCurrent);
+            if(Gravity_Calibration_Ramp_Is_Done()){
+                PID_Clear_State(&PID_Cloud_PitchAngle);
+                PID_Clear_State(&PID_Cloud_PitchSpeed);
             }
         }
 
         // 标定阶段使用IMU角度限幅，避免开机时chassisAngle偏置把目标夹回去
-        if(!pitchInit){
+        if(!Gravity_Calibration_Ramp_Is_Done()){
             MIAO(pitchAngleTarget, GIMBAL_PITCH_MIN, GIMBAL_PITCH_MAX);
         }else{
             MIAO(pitchAngleTarget, GIMBAL_PITCH_MIN + chassisAngle, GIMBAL_PITCH_MAX + chassisAngle);
@@ -215,9 +183,7 @@ void Task_Gimbal(void *Parameters) {
 
 
         // if(!Motor_Pitch.online){
-        //     pitchRampProgress = 0;
-        //     pitchRampStart = Gyroscope_EulerData.pitch;
-        //     pitchInit = 0;
+        //     Gravity_Calibration_Ramp_Reset(Gyroscope_EulerData.pitch);
         // }
  
         // 计算PID

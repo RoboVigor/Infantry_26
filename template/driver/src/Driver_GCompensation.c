@@ -4,8 +4,24 @@
 #define GRAVITY_PI 3.14159265358979323846f
 #define GRAVITY_DEG_TO_RAD (GRAVITY_PI / 180.0f)
 #define GRAVITY_FIT_EPSILON 1.0e-6f
+#define GRAVITY_PITCH_CALIBRATION_DOWN_ANGLE 25.0f
+#define GRAVITY_PITCH_CALIBRATION_ZERO_ANGLE 0.0f
+#define GRAVITY_PITCH_CALIBRATION_RAMP_STEP 0.0025f
 
 GravityCalibration_Type gravityCal;
+
+typedef struct {
+    float progress;
+    float start;
+    uint8_t ramp_up_complete;
+    uint8_t done;
+} GravityCalibrationRamp_Type;
+
+static GravityCalibrationRamp_Type gravityRamp;
+
+static float Gravity_Ramp(float start, float end, float progress) {
+    return start + (end - start) * progress;
+}
 
 void Gravity_Calibration_Init(void) {
     uint16_t i;
@@ -22,6 +38,54 @@ void Gravity_Calibration_Init(void) {
     gravityCal.compensation_bias = 0.0f;
     gravityCal.initialized = 1;
     gravityCal.calibrated = 0;
+
+    Gravity_Calibration_Ramp_Reset(0.0f);
+}
+
+void Gravity_Calibration_Ramp_Reset(float pitch_start) {
+    gravityRamp.progress = 0.0f;
+    gravityRamp.start = pitch_start;
+    gravityRamp.ramp_up_complete = 0;
+    gravityRamp.done = 0;
+}
+
+float Gravity_Calibration_Ramp_Update(float pitch, float current) {
+    float target;
+
+    if (gravityRamp.done) {
+        return GRAVITY_PITCH_CALIBRATION_ZERO_ANGLE;
+    }
+
+    if (!gravityRamp.ramp_up_complete) {
+        target = Gravity_Ramp(gravityRamp.start,
+                              GRAVITY_PITCH_CALIBRATION_DOWN_ANGLE,
+                              gravityRamp.progress);
+        if (gravityRamp.progress < 1.0f) {
+            Gravity_Add_Calibration_Point(pitch, current);
+            gravityRamp.progress += GRAVITY_PITCH_CALIBRATION_RAMP_STEP;
+        } else {
+            gravityRamp.ramp_up_complete = 1;
+            gravityRamp.progress = 0.0f;
+        }
+    } else {
+        target = Gravity_Ramp(GRAVITY_PITCH_CALIBRATION_DOWN_ANGLE,
+                              GRAVITY_PITCH_CALIBRATION_ZERO_ANGLE,
+                              gravityRamp.progress);
+        if (gravityRamp.progress < 1.0f) {
+            Gravity_Add_Calibration_Point(pitch, current);
+            gravityRamp.progress += GRAVITY_PITCH_CALIBRATION_RAMP_STEP;
+        } else {
+            Gravity_Perform_Calibration();
+            target = GRAVITY_PITCH_CALIBRATION_ZERO_ANGLE;
+            gravityRamp.done = 1;
+        }
+    }
+
+    return target;
+}
+
+uint8_t Gravity_Calibration_Ramp_Is_Done(void) {
+    return gravityRamp.done;
 }
 
 void Gravity_Add_Calibration_Point(float pitch, float current) {

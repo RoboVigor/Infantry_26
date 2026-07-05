@@ -18,6 +18,9 @@ typedef struct {
 } GravityCalibration_Type;
 
 void Gravity_Calibration_Init(void);
+void Gravity_Calibration_Ramp_Reset(float pitch_start);
+float Gravity_Calibration_Ramp_Update(float pitch, float current);
+uint8_t Gravity_Calibration_Ramp_Is_Done(void);
 void Gravity_Add_Calibration_Point(float pitch, float current);
 void Gravity_Perform_Calibration(void);
 float Gravity_Compensation_Calculate(float pitch);
