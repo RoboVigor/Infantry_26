@@ -1,24 +1,116 @@
 {
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "C/C++ Runner: Debug Session",
-      "type": "cppdbg",
-      "request": "launch",
-      "args": [],
-      "stopAtEntry": false,
-      "externalConsole": true,
-      "cwd": "d:/STM_Repos/RV-CornerStone-omnidirectional-wheel/template/user/infantry",
-      "program": "d:/STM_Repos/RV-CornerStone-omnidirectional-wheel/template/user/infantry/build/Debug/outDebug",
-      "MIMode": "gdb",
-      "miDebuggerPath": "gdb",
-      "setupCommands": [
+    "version": "0.2.0",
+    "configurations": [
         {
-          "description": "Enable pretty-printing for gdb",
-          "text": "-enable-pretty-printing",
-          "ignoreFailures": true
+            "name": "C/C++ Runner: Debug Session",
+            "type": "cppdbg",
+            "request": "launch",
+            "args": [],
+            "stopAtEntry": false,
+            "externalConsole": true,
+            "cwd": "d:/STM_Repos/RV-CornerStone-omnidirectional-wheel/template/user/infantry",
+            "program": "d:/STM_Repos/RV-CornerStone-omnidirectional-wheel/template/user/infantry/build/Debug/outDebug",
+            "MIMode": "gdb",
+            "miDebuggerPath": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "cwd": "${workspaceFolder}/template",
+            "executable": "${workspaceFolder}/template/build/debug/infantry.elf",
+            "device": "STM32F427II",
+            "configFiles": [
+                "${workspaceFolder}/template/debug/openocd.cfg"
+            ],
+            "name": "Flash and debug (GCC)",
+            "request": "launch",
+            "preLaunchTask": "Build ARM Debug",
+            "runToEntryPoint": "main"
+        },
+        {
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "cwd": "${workspaceFolder}/template",
+            "executable": "${workspaceFolder}/template/build/debug/infantry.elf",
+            "device": "STM32F427II",
+            "configFiles": [
+                "${workspaceFolder}/template/debug/openocd.cfg"
+            ],
+            "name": "Attach (no flash / reset)",
+            "request": "attach"
+        },
+        {
+            "name": "CMSIS_DAP@pyOCD (launch)",
+            "type": "gdbtarget",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/template/mdk",
+            "program": "out/infantry/STM32F427II/Debug/infantry.elf",
+            "gdb": "arm-none-eabi-gdb",
+            "auxiliaryGdb": true,
+            "preLaunchTask": "CMSIS Load",
+            "initCommands": [
+                "monitor reset halt",
+                "tbreak main"
+            ],
+            "customResetCommands": [
+                "monitor reset halt",
+                "maintenance flush register-cache",
+                "maintenance flush dcache",
+                "tbreak main",
+                "continue"
+            ],
+            "target": {
+                "server": "pyocd",
+                "serverParameters": [
+                    "gdbserver",
+                    "--probe",
+                    "cmsisdap:",
+                    "--cbuild-run",
+                    "${command:cmsis-csolution.getCbuildRunFile}",
+                    "--quiet",
+                    "--log",
+                    "*.cbuild_run,*server=info"
+                ],
+                "port": "3333",
+                "serverDisconnectTimeout": 3000
+            },
+            "cmsis": {
+                "cbuildRunFile": "${command:cmsis-csolution.getCbuildRunFile}",
+                "updateConfiguration": "auto"
+            }
+        },
+        {
+            "name": "CMSIS_DAP@pyOCD (attach)",
+            "type": "gdbtarget",
+            "request": "attach",
+            "cwd": "${workspaceFolder}/template/mdk",
+            "program": "out/infantry/STM32F427II/Debug/infantry.elf",
+            "gdb": "arm-none-eabi-gdb",
+            "auxiliaryGdb": true,
+            "initCommands": [
+                ""
+            ],
+            "customResetCommands": [
+                "monitor reset halt",
+                "maintenance flush register-cache",
+                "maintenance flush dcache",
+                "tbreak main",
+                "continue"
+            ],
+            "target": {
+                "port": "3333"
+            },
+            "cmsis": {
+                "cbuildRunFile": "${command:cmsis-csolution.getCbuildRunFile}",
+                "updateConfiguration": "auto"
+            }
         }
-      ]
-    }
-  ]
+    ]
 }

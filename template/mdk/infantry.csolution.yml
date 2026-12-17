@@ -1,0 +1,28 @@
+solution:
+  created-for: CMSIS-Toolbox@2.16.0
+  compiler: GCC
+
+  packs:
+    - pack: Keil::STM32F4xx_DFP@3.1.1
+
+  target-types:
+    - type: STM32F427II
+      device: STMicroelectronics::STM32F427IIHx
+      processor:
+        fpu: sp
+      target-set:
+        - set:
+          images:
+            - project-context: infantry.Debug
+          debugger:
+            name: CMSIS-DAP@pyOCD
+            protocol: swd
+            clock: 100000
+
+  build-types:
+    - type: Debug
+      debug: "on"
+      optimize: none
+
+  projects:
+    - project: infantry.cproject.yml

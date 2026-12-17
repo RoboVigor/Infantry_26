@@ -1,0 +1,6 @@
+/out/
+/tmp/
+/.cmsis/
+/.vscode/settings.json
+/infantry.cbuild-idx.yml
+/infantry.cbuild-set.yml

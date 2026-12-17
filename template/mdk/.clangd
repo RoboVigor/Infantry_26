@@ -1,0 +1,10 @@
+CompileFlags:
+  CompilationDatabase: /Users/lb/Documents/Code/Infantry_26/template/mdk/out/infantry/STM32F427II/Debug
+
+---
+If:
+  PathMatch: .*\.(c|C|h)$
+CompileFlags:
+  Add:
+    - -include
+    - /Users/lb/Documents/Code/Infantry_26/template/mdk/out/infantry/STM32F427II/Debug/compile_macros_c.h

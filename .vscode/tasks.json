@@ -1,0 +1,145 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Configure ARM Debug",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--preset",
+                "debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/template"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build ARM Debug",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/template"
+            },
+            "dependsOn": "Configure ARM Debug",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": {
+                "base": "$gcc",
+                "fileLocation": [
+                    "relative",
+                    "${workspaceFolder}/template"
+                ]
+            }
+        },
+        {
+            "label": "Flash ARM Debug",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "debug",
+                "--target",
+                "flash"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/template"
+            },
+            "dependsOn": "Build ARM Debug",
+            "problemMatcher": []
+        },
+        {
+            "label": "CMSIS Erase",
+            "type": "cmsis-csolution.pyocd",
+            "command": "pyocd",
+            "options": {
+                "cwd": "${workspaceFolder}/template/mdk"
+            },
+            "problemMatcher": [],
+            "args": [
+                "erase",
+                "--probe",
+                "cmsisdap:",
+                "--chip",
+                "--cbuild-run",
+                "${command:cmsis-csolution.getCbuildRunFile}"
+            ]
+        },
+        {
+            "label": "CMSIS Load",
+            "type": "cmsis-csolution.pyocd",
+            "command": "pyocd",
+            "options": {
+                "cwd": "${workspaceFolder}/template/mdk"
+            },
+            "problemMatcher": [],
+            "args": [
+                "load",
+                "--probe",
+                "cmsisdap:",
+                "--cbuild-run",
+                "${command:cmsis-csolution.getCbuildRunFile}"
+            ]
+        },
+        {
+            "label": "CMSIS Run",
+            "type": "cmsis-csolution.pyocd",
+            "command": "pyocd",
+            "options": {
+                "cwd": "${workspaceFolder}/template/mdk"
+            },
+            "args": [
+                "gdbserver",
+                "--probe",
+                "cmsisdap:",
+                "--persist",
+                "--reset-run",
+                "--cbuild-run",
+                "${command:cmsis-csolution.getCbuildRunFile}",
+                "--quiet",
+                "--log",
+                "*.cbuild_run,*server=info"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "CMSIS Load+Run",
+            "dependsOn": [
+                "CMSIS Load",
+                "CMSIS Run"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "CMSIS TargetInfo",
+            "type": "shell",
+            "command": "pyocd",
+            "options": {
+                "cwd": "${workspaceFolder}/template/mdk",
+                "shell": {
+                    "executable": "/bin/bash",
+                    "args": [
+                        "-c"
+                    ]
+                }
+            },
+            "args": [
+                "info",
+                "--probe",
+                "cmsisdap:",
+                "--cbuild-run",
+                "${command:cmsis-csolution.getCbuildRunFile}"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}

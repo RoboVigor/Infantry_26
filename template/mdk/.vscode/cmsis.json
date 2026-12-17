@@ -1,0 +1,9 @@
+{
+    "targetSet": {
+        "infantry": {
+            "activeTargetType": "STM32F427II"
+        }
+    },
+    "activeSolution": "../infantry.csolution.yml",
+    "activeTarget": "STM32F427II"
+}
