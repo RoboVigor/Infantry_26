@@ -15,6 +15,20 @@ void Task_Control(void *Parameters) {
     //LASER_ON;
 
     while (1) {
+#ifdef CONTROLLED_BY_DBUS
+        // DBUS: 左右拨杆都朝下 = 键鼠模式, 其余 = 遥控器模式
+        ControlMode = LEFT_SWITCH_BOTTOM && RIGHT_SWITCH_BOTTOM ? 2 : 1;
+        if (ControlMode == 1) {
+            // 遥控器模式
+            // MagzineOpened  = LEFT_SWITCH_MIDDLE && RIGHT_SWITCH_TOP;
+            FrictEnabled   = 0; // 遥控器模式下摩擦轮常开
+            StirEnabled    = LEFT_SWITCH_TOP; // 左拨杆在上 = 连发
+            PsShootEnabled = 0;
+            SwingMode      = LEFT_SWITCH_MIDDLE && RIGHT_SWITCH_MIDDLE;
+            // SwingMode      = 0; // 遥控器模式下强制关闭小陀螺
+            // SafetyMode     = LEFT_SWITCH_TOP && RIGHT_SWITCH_TOP; // 双拨杆朝上 = 急停
+        } else if (ControlMode == 2) {
+#else
         ControlMode = remoteData.gearSwitch;
         if (ControlMode == 1) {
             // 遥控器模式
@@ -30,6 +44,7 @@ void Task_Control(void *Parameters) {
             SafetyMode = (remoteData.buttonPause.state == ON);
 
         } else if (ControlMode == 2) {
+#endif
             // 键鼠模式
             PsShootEnabled = 0;
             StirEnabled    = mouseData.pressLeft;
@@ -55,7 +70,11 @@ void Task_Control(void *Parameters) {
             // 高速移动模式(关闭底盘功率上限，飞坡用)
             if (keyboardData.Shift) moveMode = fastMove;
 
+#ifdef CONTROLLED_BY_DBUS
+            SafetyMode = 0;
+#else
             SafetyMode = (remoteData.buttonPause.state == ON);
+#endif
         }
         // 调试视觉用
         // FrictEnabled   = (remoteData.switchLeft == 2) || (remoteData.switchLeft == 1) && (remoteData.switchRight != 2);
@@ -149,8 +168,8 @@ void Task_Gimbal(void *Parameters) {
         // 视觉辅助
         yawAngleTargetPs = ProtocolData.autoaimData.yaw_angle_diff;
         pitchAngleTargetPs = ProtocolData.autoaimData.pitch_angle_diff;
-        VofaData->debug0 = yawAngleTargetPs;
-        VofaData->debug1 = pitchAngleTargetPs;
+        // VofaData->debug0 = yawAngleTargetPs;
+        // VofaData->debug1 = pitchAngleTargetPs;
         if (PsAimEnabled) {
             if(pitchAngleTargetPs != 0 || yawAngleTargetPs != 0) {
                 yawAngleTarget = yawAngle + yawAngleTargetPs;
@@ -159,10 +178,10 @@ void Task_Gimbal(void *Parameters) {
                 ProtocolData.autoaimData.pitch_angle_diff = 0;
             }
         }
-        VofaData->debug2 = yawAngleTarget;
-        VofaData->debug3 = pitchAngleTarget;
-        VofaData->debug4 = yawAngle;
-        VofaData->debug5 = pitchAngle;
+        // VofaData->debug2 = yawAngleTarget;
+        // VofaData->debug3 = pitchAngleTarget;
+        // VofaData->debug4 = yawAngle;
+        // VofaData->debug5 = pitchAngle;
 
         // 限制云台运动范围即斜坡补偿
         MIAO(pitchAngleTarget, GIMBAL_PITCH_MIN + chassisAngle, GIMBAL_PITCH_MAX + chassisAngle);
@@ -300,7 +319,7 @@ void Task_Chassis(void *Parameters) {
         switch (SwingMode)
         {
         case 1:
-            swingSpeed =120 * RPM2RPS;
+            swingSpeed =60 * RPM2RPS;
             swingModeEnabled = 1;
             break;
         
@@ -377,17 +396,18 @@ void Task_Chassis(void *Parameters) {
 
         switch (moveMode)
         {
-        case frictMove:
-            PID_Calculate(&PID_Power, 40, ProtocolData.powerHeatData.chassis_power_buffer);
-            targetPower = ProtocolData.gameRobotstatus.chassis_power_limit - PID_Power.output;
-            break;
-        
+        // 暂无裁判系统: 裁判系统功率分支先注释掉, frictMove 走 default
+        // case frictMove:
+        //     PID_Calculate(&PID_Power, 40, ProtocolData.powerHeatData.chassis_power_buffer);
+        //     targetPower = ProtocolData.gameRobotstatus.chassis_power_limit - PID_Power.output;
+        //     break;
+
         case fastMove:
             targetPower = 360;
             break;
 
         default:
-            targetPower = 90;
+            targetPower = 50; // 台架调试功率上限
             break;
         }
 
@@ -591,9 +611,9 @@ void Task_Fire_Stir(void *Parameters) {
         if (ProtocolData.powerHeatData.shooter_17mm_barrel_heat > maxShootHeat) {
             shootMode = shootIdle;
         }
-		
-		
-		
+
+
+
         // 控制拨弹轮
         if (shootMode == shootIdle) {
             // 停止
@@ -605,7 +625,7 @@ void Task_Fire_Stir(void *Parameters) {
                 stirSpeed = 400;
             };
         }
-		
+
         PID_Calculate(&PID_StirSpeed, -1 * stirSpeed, Motor_Stir.speed * RPM2RPS);
         Motor_Stir.input = PID_StirSpeed.output;
 
@@ -636,7 +656,7 @@ void Task_Fire_Frict(void *Parameters) {
 
         if (FrictEnabled) {
 
-		    targetSpeed = 7500;
+		    targetSpeed = 7500 / 2.0;
 		    PID_Calculate(&PID_FireL, targetSpeed, Motor_FL.speed);
 		    PID_Calculate(&PID_FireR, -1*targetSpeed, Motor_FR.speed);
 		    Motor_FL.input = PID_FireL.output;

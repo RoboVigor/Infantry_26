@@ -122,6 +122,10 @@ void Remote_Update(Remote_Type *remote, Keyboard_Type *kb, Mouse_Type *mouse, ui
     mouse->pressRight = RemoteBuffer[16] & 0x0C;
 
     kb->keyCode = (RemoteBuffer[17] | RemoteBuffer[18] << 8);
+    VofaData->debug0 = 12345;
+    VofaData->debug1 = remote->ch2;
+    VofaData->debug2 = remote->ch3;
+    VofaData->debug3 = remote->ch4;
 #endif
 }
 
