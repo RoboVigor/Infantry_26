@@ -381,7 +381,9 @@ void Gyroscope_Calculate_angleSpeed(GyroscopeData_Type *gd, float yaw, float pit
     float r = angleSpeed_trans[0]* 180/PI;
     float p = angleSpeed_trans[1]* 180/PI;
     float y = angleSpeed_trans[2]* 180/PI;
-    gd->pitchSpeed = p;
+    (void)p;
+    // pitch 环需要绕云台 pitch 轴(机体 y 轴)的角速度; 上面的变换含 yaw, 转向后 p 会衰减/反号导致正反馈摆头
+    gd->pitchSpeed = angleSpeed[1] * 180/PI;
     gd->rollSpeed = r;
     gd->yawSpeed = y;
 }

@@ -113,8 +113,8 @@ void Task_Gimbal(void *Parameters) {
     // 初始化云台PID
     PID_Init(&PID_Cloud_YawAngle, 3, 0.1, 0, 1000, 10);
     PID_Init(&PID_Cloud_YawSpeed, 80, 0, 2, 16384, 40);
-    PID_Init(&PID_Cloud_PitchAngle, 10, 0.1, 0.4, 1000, 50);
-    PID_Init(&PID_Cloud_PitchSpeed, 60, 0, 0,  16384, 16000);
+    PID_Init(&PID_Cloud_PitchAngle, 13, 0.05, 0, 1000, 50);
+    PID_Init(&PID_Cloud_PitchSpeed, 120, 1.5, 0, 16384, 8000); // 速度环 Kp>=160 会振荡
     PID_Init(&PID_Cloud_MotorYawSpeed, 3, 1, 0, 23000, 0);
 
     while (1) {
@@ -126,7 +126,7 @@ void Task_Gimbal(void *Parameters) {
         yawAngle     = Gyroscope_EulerData.yaw;    // 逆时针为正
         yawSpeed     = Gyroscope_EulerData.yawSpeed;      // 逆时针为正
         pitchAngle   = Gyroscope_EulerData.pitch;  // 
-        pitchSpeed   = abs((int)Gyroscope_EulerData.pitchSpeed) > 20 ? Motor_Pitch.speed : Gyroscope_EulerData.pitchSpeed; // 
+        pitchSpeed   = Gyroscope_EulerData.pitchSpeed; // deg/s; 原先 >20 时切到 Motor_Pitch.speed(RPM) 单位不一致导致阻尼突变
         chassisAngle = - Motor_Pitch.angle + pitchAngle; //计算底盘的旋转角度，此处要求一点，电机角度和imu要保持一致
         motorYawSpeed = Motor_Yaw.speed*RPM2RPS;
 
