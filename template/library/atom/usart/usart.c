@@ -6,11 +6,13 @@
 //加入以下代码,支持printf函数,而不需要选择use MicroLIB
 
 //标准库需要的支持函数
+#if defined(__CC_ARM)
 struct __FILE {
     int handle;
 };
 
 FILE __stdout;
+#endif
 
 //重定义fputc函数
 int fputc(int ch, FILE *f) {

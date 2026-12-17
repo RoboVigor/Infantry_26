@@ -1,3 +1,4 @@
+#include "Driver_Gyroscope.h"
 #include "Driver_Magic.h"
 #include "Driver_Filter.h"
 #include "macro.h"

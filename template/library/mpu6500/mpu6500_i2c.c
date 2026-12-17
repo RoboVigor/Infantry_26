@@ -14,7 +14,7 @@
 void IIC_Delay(unsigned int t) {
     int i;
     for (i = 0; i < t; i++) {
-        int a = 100; // 6
+        volatile int a = 100; // 6  volatile: 防止GCC把空循环优化掉
         while (a--)
             ;
     }

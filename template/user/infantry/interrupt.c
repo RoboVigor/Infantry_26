@@ -124,16 +124,27 @@ void NMI_Handler(void) {
  */
 void hardfault_c(uint32_t *sp);
 	
+#if defined(__CC_ARM)
 __ASM void HardFault_Handler(void)
 {
 		IMPORT hardfault_c;
-	
+
     TST     LR, #4
     ITE     EQ
     MRSEQ   R0, MSP
     MRSNE   R0, PSP
     B       hardfault_c
 }
+#elif defined(__GNUC__)
+__attribute__((naked)) void HardFault_Handler(void) {
+    __asm volatile (
+        "tst lr, #4\n"
+        "ite eq\n"
+        "mrseq r0, msp\n"
+        "mrsne r0, psp\n"
+        "b hardfault_c\n");
+}
+#endif
 
 void hardfault_c(uint32_t *sp)
 {

@@ -788,7 +788,7 @@ void BSP_DMA_Init(dma_table_index_e tableIndex, uint32_t sourceMemoryAddress, ui
         RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_DMA2, ENABLE);
     }
     if (tableIndex >= USART1_Tx && tableIndex <= UART8_Rx) {
-        DMA_InitStructure.DMA_PeripheralBaseAddr = &((USART_TypeDef *) dma.PERIPHx_BASE)->DR;
+        DMA_InitStructure.DMA_PeripheralBaseAddr = (uint32_t)&((USART_TypeDef *) dma.PERIPHx_BASE)->DR;
     }
     if (dma.TRx == Tx) {
         DMA_InitStructure.DMA_DIR           = DMA_DIR_MemoryToPeripheral;
@@ -969,7 +969,12 @@ void BSP_LED_Init(void) {
 }
 
 uint8_t  LedWarningLock, LedWarningRow;
-uint16_t LedWarningBlinkTimes, LedWarningLastWakeTime;
+uint16_t LedWarningBlinkTimes;
+#if defined(__GNUC__) && !defined(__CC_ARM)
+TickType_t LedWarningLastWakeTime;
+#else
+uint16_t LedWarningLastWakeTime;
+#endif
 
 void LED_Set_Warning(uint16_t row, uint16_t blinkTimes) {
     LedWarningRow        = row;

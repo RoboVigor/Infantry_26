@@ -36,12 +36,12 @@ typedef struct {
 static usart_t USART[] = {{},
                           {},
                           {},
-                          {0, USART3_Tx, USART3_Rx, USART3_BASE},
+                          {0, USART3_Tx, USART3_Rx, (USART_TypeDef *)USART3_BASE},
                           {},
                           {},
-                          {1, USART6_Tx, USART6_Rx, USART6_BASE},
-                          {2, UART7_Tx, UART7_Rx, UART7_BASE},
-                          {3, UART8_Tx, UART8_Rx, UART8_BASE}};
+                          {1, USART6_Tx, USART6_Rx, (USART_TypeDef *)USART6_BASE},
+                          {2, UART7_Tx, UART7_Rx, (USART_TypeDef *)UART7_BASE},
+                          {3, UART8_Tx, UART8_Rx, (USART_TypeDef *)UART8_BASE}};
 
 #define USARTx (USART[deviceID].USARTx)
 #define USARTx_Tx (USART[deviceID].Tx)

@@ -8,3 +8,7 @@ mdk/*.lst
 user/.DS_Store
 *.exe
 script/.vscode/*
+
+# Native GCC build output and local tool paths
+/build/
+CMakeUserPresets.json

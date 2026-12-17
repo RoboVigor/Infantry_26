@@ -26,6 +26,6 @@ void Vofa_Send(uint16_t frequency, uint16_t heapDeth, Node_Type * node, uint32_t
   protocolInfo->node = node;
   protocolInfo->frequency = frequency;
   uint32_t deviceID = node->deviceID;
-  BSP_DMA_Init(USARTx_Tx, ProtocolData.debugInfo.data, Protocol_Buffer_Length);
+  BSP_DMA_Init(USARTx_Tx, (uint32_t)ProtocolData.debugInfo.data, Protocol_Buffer_Length);
   xTaskCreate(Task_Vofa_Send, "Vofa_Send", heapDeth, (void *)protocolInfo, 6, protocolInfo->taskHandle);
 };

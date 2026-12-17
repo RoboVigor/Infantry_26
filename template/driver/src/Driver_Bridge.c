@@ -14,8 +14,8 @@ void Bridge_Bind(Bridge_Type *bridge, uint8_t type, uint32_t deviceID, void *han
         if (IS_CAN) {
             CAN_NODE = node;
         } else {
-            BSP_DMA_Init(USARTx_Rx, node->receiveBuf, Protocol_Buffer_Length);
-            BSP_DMA_Init(USARTx_Tx, node->sendBuf, Protocol_Buffer_Length);
+            BSP_DMA_Init(USARTx_Rx, (uint32_t)node->receiveBuf, Protocol_Buffer_Length);
+            BSP_DMA_Init(USARTx_Tx, (uint32_t)node->sendBuf, Protocol_Buffer_Length);
             USART_NODE = node;
         }
         node->deviceID   = deviceID;

@@ -71,7 +71,7 @@ void Gyroscope_Init(GyroscopeData_Type *GyroscopeData, uint16_t startupDelay);
 /**
  * @brief 陀螺仪更新
  */
-Gyroscope_Update(GyroscopeData_Type *GyroscopeData);
+int Gyroscope_Update(GyroscopeData_Type *GyroscopeData);
 
 /**
  * @brief 欧拉角解算

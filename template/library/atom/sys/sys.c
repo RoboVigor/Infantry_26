@@ -1,5 +1,6 @@
 #include "sys.h"  
 
+#if defined(__CC_ARM)
 //THUMB指令不支持汇编内联
 //采用如下方法实现执行汇编指令WFI  
 __asm void WFI_SET(void)
@@ -41,3 +42,14 @@ __asm void MSR_MSP(u32 addr)
 
 
 
+
+#elif defined(__GNUC__)
+void WFI_SET(void) { __asm volatile ("wfi" ::: "memory"); }
+void INTX_DISABLE(void) { __asm volatile ("cpsid i" ::: "memory"); }
+void INTX_ENABLE(void) { __asm volatile ("cpsie i" ::: "memory"); }
+__attribute__((naked)) void MSR_MSP(u32 addr) {
+    __asm volatile ("msr msp, r0\n bx lr");
+}
+#else
+#error Unsupported compiler
+#endif
