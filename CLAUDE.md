@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Firmware for a RoboMaster (RMUL 2026) infantry robot with an omni-wheel chassis and a slip-ring gimbal. Target MCU is **STM32F427II** (Cortex-M4F) on the RoboMaster A-board, using the **STM32F4 Standard Peripheral Library** (not HAL) and **FreeRTOS**. Comments and commit messages are largely in Chinese.
+
+## Building
+
+There are two independent toolchains over the same sources. Neither has a linter or test suite.
+
+**macOS: GCC + CMake** (ported from the team's RV-CornerStone-macos repo). Run from `template/`:
+
+```sh
+cmake --preset debug                       # configure (Ninja, arm-none-eabi-gcc, -Og -g3)
+cmake --build --preset debug               # -> build/debug/infantry.{elf,hex,bin,map} + compile_commands.json
+cmake --build --preset debug --target flash   # OpenOCD over CMSIS-DAP (debug/openocd.cfg)
+```
+
+- Use this build to check that a change compiles. It does not prove the Keil build is fine; ARMCC accepts different code.
+- GCC-only pieces: `platform/gcc/` (startup with its own vector table, linker script `stm32f427ii.ld`, newlib `syscalls.c`, force-included `compat.h`) and the `library/freertos/portable/GCC/ARM_CM4F` port. Never add these to the Keil project.
+- Compiler-specific code is split with `#if defined(__CC_ARM)` / `#elif defined(__GNUC__)` (see `sys.c`, `usart.c`, `HardFault_Handler` in `interrupt.c`). GCC does not define `__CC_ARM` or `__TARGET_FPU_*`.
+- VS Code (opened at repo root): the "Build ARM Debug" task, plus the Cortex-Debug launch configs "Flash and debug (GCC)" and "Attach".
+
+**Windows: Keil MDK**
+- Project file: `template/mdk/infantry.uvprojx` (compiler: ARMCC V5.06, *not* AC6). Output goes to `template/mdk/Objects/`.
+- Global defines in its C/C++ options: `STM32F427_437xx, USE_STDPERIPH_DRIVER, ARM_MATH_CM4, __CC_ARM, USE_USB_OTG_FS` (plus `ROBOT_LOOP_ONE`, which the README says separates the two cars at build time).
+- `template/keilkill.bat` deletes Keil build artifacts.
+
+**Adding a `.c` file or include directory means updating both** `infantry.uvprojx` (groups: core, library, driver, user_common, user_loop_infantry, device) and `template/cmake/sources.cmake`. A new global define goes in both the uvprojx and `target_compile_definitions` in `template/CMakeLists.txt`.
+
+## Layout and layering
+
+All source is under `template/`:
+
+- `core/`, `device/`: CMSIS + ST Standard Peripheral Library (vendor code; don't edit).
+- `library/`: third-party/shared libs: `freertos` (config in `library/freertos/include/FreeRTOSConfig.h`), `ekf` (IMU attitude), `bmi088`/`ist8310`/`mpu6500` sensors, `usb` (CDC virtual COM), `bismarck` (referee-system client UI drawing), `vegmath`, `atom` (delay/sys/usart/debug helpers).
+- `driver/`: the team's own reusable driver layer (`Driver_*.c/h`): BSP init, CAN, motors, PID, chassis kinematics, gimbal, remote, gyroscope, referee/host protocol, Vofa debug output.
+- `user/common/`: shared config such as `macro.h` (unit conversions, remote-switch macros, `CONTROLLED_BY_DBUS` toggle) and `system_stm32f4xx.c`.
+- `user/infantry/`: the robot-specific application: `main.c`, `tasks.c`, `interrupt.c`, `config.h`, `handle.h`, `protocol.h`.
+
+## Architecture
+
+**Global state via `handle.h`.** Every shared object (motors, PIDs, remote data, protocol nodes, mode flags) is declared in `user/infantry/handle.h` with `__HANDLE_EXT`. `main.c` defines `__HANDLE_GLOBALS` before including it, so those declarations become definitions there and `extern` everywhere else. To add global state, add it to `handle.h`; don't define globals in other `.c` files.
+
+**Startup (`main.c`).** It initializes hardware and motors, then **blocks until the remote controller reports `RemoteWorking`** before creating any FreeRTOS task. After that it creates `InitEventGroup` and starts the scheduler. The robot will appear dead if the remote isn't on.
+
+**Bridge: device-ID → handle routing (`Driver_Bridge.c`).** `Bridge_Bind(&BridgeData, CAN1_BRIDGE|CAN2_BRIDGE|USART_BRIDGE, id, handle)` maps a CAN std-ID or a USART number to a `Motor_Type*` or a protocol `Node_Type*`. The IRQ handlers in `interrupt.c` only call `Bridge_Receive_CAN` / `Bridge_Receive_USART`, which dispatch to the bound motor or protocol node. `Task_Can_Send` calls `Bridge_Send_Motor` every 10 ms to push all motor outputs. To change a motor's CAN ID or bus, or move a serial link to another UART, edit the `Bridge_Bind` calls in `main.c` (and make sure that peripheral's `BSP_*_Init` is called).
+
+**Protocol (`Driver_Protocol.c` + `user/infantry/protocol.h`).** A framed protocol (SOF / length / seq / CRC8 / cmd-ID / data / CRC16) shared by the referee system (judge, `0x0000–0x03FF`), host PC/vision (`0x04xx`), inter-board (`0x05xx`), and debug. `protocol.h` holds the packed payload structs and `PROTOCOL_INFO_LIST`, which `Driver_Protocol.c` uses to build its command table. Its header says it is generated by Node_Bridge from YAML (`judge.yml`, `host.yml`, `user.yml`), but in practice it is hand-edited here. Keep `#pragma pack(1)` layouts byte-exact with the other side.
+
+**Tasks (`tasks.c`).** These are periodic control loops using `vTaskDelayUntil`: `Task_Control` (mode switching from remote/keyboard), `Task_Chassis`, `Task_Gimbal` (includes pitch gravity compensation), `Task_Fire_Stir` / `Task_Fire_Frict` (shooter), `Task_Can_Send`, `Task_Host` (vision/autoaim), `Task_UI` (referee client UI; waits for `robot_id` from the referee), `Task_Imu`, and `Task_Blink`. Stack sizes and priorities are set in `main.c`. A past commit notes that low-priority tasks get starved, so be careful when changing priorities or adding busy work.
+
+**IMU gating.** `Task_Imu` is woken by a binary semaphore (`ImuDataReady`) that the IMU data-ready EXTI interrupt gives in `interrupt.c`. It runs the EKF for `IMU_INIT_TIME` samples to converge, then sets `INIT_EVENT_IMU` in `InitEventGroup`. Motion tasks such as `Task_Can_Send` wait on `INIT_EVENT_ALL` before running, so **no motor output is sent until IMU init completes**. A new init dependency should get its own bit, ORed into `INIT_EVENT_ALL` in `config.h`.
+
+**Tuning constants** (reduction ratios, chassis geometry, pitch limits, IMU mounting rotation `angle_x/y/z`, current↔command mappings for C620/GM6020) are in `user/infantry/config.h`. Per-robot differences use runtime `Robot_Id` macros (`ROBOT_MIAO`, `ROBOT_WANG`, `ROBOT_SHARK`), read from board ID pins by `BSP_Stone_Id_Init`.
+
+**Debug output.** `Vofa_Send(freq, stack, &Node_Debug, 0x1024)` streams `ProtocolData.debugInfo.vofaData` (exposed as the `VofaData` pointer) over USART6 in the VOFA+ JustFloat format. Write into `VofaData->debugN` to plot values.
+
+## Operator controls (from `user/infantry/README.md`)
+
+WASD move · LMB fire · RMB autoaim · G friction wheels on / Ctrl+G off · hold F to open the magazine lid · C / V spin (小陀螺) on / off · E high fire rate.
